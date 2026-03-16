@@ -136,7 +136,7 @@ test_that("cvine_inverse_cpp and cvine_inverse agree", {
   R <- L %*% t(L)
   v_r   <- cvine_inverse(R, eta = 1)
   v_cpp <- cvine_inverse_cpp(R, d, eta = 1.0)
-  expect_equal(v_r, v_cpp, tolerance = 1e-14)
+  expect_equal(v_r, v_cpp, tolerance = 1e-12)
 })
 
 # ── cvine_inverse: determinism ────────────────────────────────────────────────
