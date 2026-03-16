@@ -47,9 +47,12 @@ cvine_inverse <- function(R, eta = 1) {
   if (!isTRUE(all.equal(R, t(R), tolerance = 1e-8))) {
     stop("R must be symmetric.")
   }
-  eigs <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
-  if (any(eigs <= 0)) {
-    stop("R must be positive definite (all eigenvalues must be > 0).")
+  is_pd <- tryCatch({
+    chol(R)
+    TRUE
+  }, error = function(e) FALSE)
+  if (!is_pd) {
+    stop("R must be positive definite (Cholesky factorization failed).")
   }
 
   if (d == 1L) return(numeric(0L))
