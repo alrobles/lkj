@@ -2,7 +2,8 @@
 //! Pure-Rust IEEE-754 special functions (`lgamma`, `lbeta`, `erfc`, `pnorm`,
 //! `qnorm`, `pbeta`, `qbeta`) and `Xoshiro256**` PRNG. Zero `unsafe`, zero deps.
 
-use std::f64::consts::{FRAC_1_SQRT_2, LN_2, TAU};
+use crate::math_backend::{m_cos, m_exp, m_exp_m1, m_floor, m_ln, m_ln_1p, m_powf, m_sqrt};
+use core::f64::consts::{FRAC_1_SQRT_2, LN_2, TAU};
 
 pub(crate) const EPS_UNIT: f64 = 1.0e-12;
 pub(crate) const EPS_OPEN: f64 = 1.0e-15;
@@ -11,14 +12,14 @@ const INV_SQRT_2PI: f64 = 0.398_942_280_401_432_7;
 
 #[inline]
 pub fn sigmoid_clamped(v: f64) -> f64 {
-    let u = 1.0 / (1.0 + (-v).exp());
+    let u = 1.0 / (1.0 + m_exp(-v));
     u.clamp(EPS_UNIT, 1.0 - EPS_UNIT)
 }
 
 #[inline]
 pub fn logit_clamped(u: f64) -> f64 {
     let uc = u.clamp(EPS_UNIT, 1.0 - EPS_UNIT);
-    (uc / (1.0 - uc)).ln()
+    m_ln(uc / (1.0 - uc))
 }
 
 /// Natural logarithm of the Gamma function `ln(Gamma(x))` for `x > 0`.
@@ -30,7 +31,7 @@ pub fn lgamma(x: f64) -> f64 {
         return f64::INFINITY;
     }
     if x < 0.5 {
-        return lgamma_ge_half(x + 1.0) - x.ln();
+        return lgamma_ge_half(x + 1.0) - m_ln(x);
     }
     if x >= 100.0 {
         let inv_x = 1.0 / x;
@@ -38,7 +39,7 @@ pub fn lgamma(x: f64) -> f64 {
         let asymp = (1.0 / 12.0)
             - t * ((1.0 / 360.0)
                 - t * ((1.0 / 1260.0) - t * ((1.0 / 1680.0) - t * (1.0 / 1188.0))));
-        return (x - 0.5) * x.ln() - x + HALF_LN_2PI + inv_x * asymp;
+        return (x - 0.5) * m_ln(x) - x + HALF_LN_2PI + inv_x * asymp;
     }
     lgamma_ge_half(x)
 }
@@ -85,7 +86,7 @@ fn lgamma_ge_half(x: f64) -> f64 {
     }
     if (x - 2.0).abs() <= 0.25 {
         let u = x - 2.0;
-        return u.ln_1p() + lgamma_1p_small(u);
+        return m_ln_1p(u) + lgamma_1p_small(u);
     }
     const LANCZOS_G: f64 = 7.0;
     const P: [f64; 9] = [
@@ -105,7 +106,7 @@ fn lgamma_ge_half(x: f64) -> f64 {
         ag += pi / (z + (i as f64));
     }
     let t = z + LANCZOS_G + 0.5;
-    HALF_LN_2PI + ag.ln() + (z + 0.5) * t.ln() - t
+    HALF_LN_2PI + m_ln(ag) + (z + 0.5) * m_ln(t) - t
 }
 
 /// Natural logarithm of the Beta function `ln B(a, b) = lgamma(a) + lgamma(b) - lgamma(a + b)`.
@@ -174,9 +175,9 @@ pub fn erfc_approx(x: f64) -> f64 {
         for &di in &D {
             den = den * x + di;
         }
-        let y = (x * x * 16.0).floor() / 16.0;
+        let y = m_floor(x * x * 16.0) / 16.0;
         let del = (x - y) * (x + y);
-        return (-y * y).exp() * (-del).exp() * (num / den);
+        return m_exp(-y * y) * m_exp(-del) * (num / den);
     }
     const P: [f64; 6] = [
         0.305_326_634_961_232_34,
@@ -202,10 +203,10 @@ pub fn erfc_approx(x: f64) -> f64 {
     for &qi in &Q {
         den = den * x2_inv + qi;
     }
-    let y = (x * x * 16.0).floor() / 16.0;
+    let y = m_floor(x * x * 16.0) / 16.0;
     let del = (x - y) * (x + y);
     let frac = 0.564_189_583_547_756_3 - x2_inv * (num / den);
-    (-y * y).exp() * (-del).exp() * (frac / x)
+    m_exp(-y * y) * m_exp(-del) * (frac / x)
 }
 
 /// Standard normal CDF `Phi(z)`.
@@ -265,7 +266,7 @@ pub fn qnorm(u: f64) -> f64 {
         3.754_408_661_907_416,
     ];
     let mut z = if u < 0.02425 {
-        let q = (-2.0 * u.ln()).sqrt();
+        let q = m_sqrt(-2.0 * m_ln(u));
         (((((C[0] * q + C[1]) * q + C[2]) * q + C[3]) * q + C[4]) * q + C[5])
             / ((((D[0] * q + D[1]) * q + D[2]) * q + D[3]) * q + 1.0)
     } else if u <= 0.97575 {
@@ -274,13 +275,13 @@ pub fn qnorm(u: f64) -> f64 {
         (((((A[0] * r + A[1]) * r + A[2]) * r + A[3]) * r + A[4]) * r + A[5]) * q
             / (((((B[0] * r + B[1]) * r + B[2]) * r + B[3]) * r + B[4]) * r + 1.0)
     } else {
-        let q = (-2.0 * (1.0 - u).ln()).sqrt();
+        let q = m_sqrt(-2.0 * m_ln(1.0 - u));
         -(((((C[0] * q + C[1]) * q + C[2]) * q + C[3]) * q + C[4]) * q + C[5])
             / ((((D[0] * q + D[1]) * q + D[2]) * q + D[3]) * q + 1.0)
     };
     // One Halley refinement step for full IEEE-754 precision
     let err = pnorm(z) - u;
-    let pdf = INV_SQRT_2PI * (-0.5 * z * z).exp();
+    let pdf = INV_SQRT_2PI * m_exp(-0.5 * z * z);
     if pdf > 1.0e-300 {
         let step = err / pdf;
         z -= step / (1.0 + 0.5 * z * step);
@@ -354,7 +355,7 @@ pub fn pbeta(x: f64, a: f64, b: f64) -> f64 {
         return x;
     }
     let lb = lbeta(a, b);
-    let front = (a * x.ln() + b * (-x).ln_1p() - lb).exp();
+    let front = m_exp(a * m_ln(x) + b * m_ln_1p(-x) - lb);
     if x < (a + 1.0) / (a + b + 2.0) {
         (front * betacf(x, a, b) / a).clamp(0.0, 1.0)
     } else {
@@ -380,10 +381,10 @@ pub fn qbeta(u: f64, a: f64, b: f64) -> f64 {
         return 0.5;
     }
     if (a - 1.0).abs() < 1.0e-15 {
-        return -(((-u).ln_1p() / b).exp_m1());
+        return -m_exp_m1(m_ln_1p(-u) / b);
     }
     if (b - 1.0).abs() < 1.0e-15 {
-        return (u.ln() / a).exp();
+        return m_exp(m_ln(u) / a);
     }
     if u > 0.5 {
         return 1.0 - qbeta(1.0 - u, b, a);
@@ -392,15 +393,15 @@ pub fn qbeta(u: f64, a: f64, b: f64) -> f64 {
     let lb = lbeta(a, b);
     let mut x = if a > 1.0 && b > 1.0 {
         let mu = a / (a + b);
-        let sd = (a * b / ((a + b) * (a + b) * (a + b + 1.0))).sqrt();
+        let sd = m_sqrt(a * b / ((a + b) * (a + b) * (a + b + 1.0)));
         let norm_g = mu + sd * qnorm(u);
         if norm_g > 0.0 && norm_g < 1.0 {
             norm_g
         } else {
-            ((u * a * lb.exp()).powf(1.0 / a)).clamp(1.0e-12, mu)
+            m_powf(u * a * m_exp(lb), 1.0 / a).clamp(1.0e-12, mu)
         }
     } else {
-        let tail = (u * a * lb.exp()).powf(1.0 / a);
+        let tail = m_powf(u * a * m_exp(lb), 1.0 / a);
         tail.clamp(1.0e-300, 0.5)
     };
     let mut lo = 0.0_f64;
@@ -416,22 +417,26 @@ pub fn qbeta(u: f64, a: f64, b: f64) -> f64 {
         } else {
             hi = x;
         }
-        let log_pdf = (a - 1.0) * x.ln() + (b - 1.0) * (-x).ln_1p() - lb;
+        let log_pdf = (a - 1.0) * m_ln(x) + (b - 1.0) * m_ln_1p(-x) - lb;
         let next = if log_pdf > -680.0 {
-            let pdf = log_pdf.exp();
+            let pdf = m_exp(log_pdf);
             let d1 = fx / pdf;
             let d2_over_d1 = (a - 1.0) / x - (b - 1.0) / (1.0 - x);
             let denom = 1.0 - 0.5 * d1 * d2_over_d1;
-            if denom.abs() > 0.1 { x - d1 / denom } else { x - d1 }
+            if denom.abs() > 0.1 {
+                x - d1 / denom
+            } else {
+                x - d1
+            }
         } else if lo > 0.0 && hi / lo > 100.0 {
-            (lo * hi).sqrt()
+            m_sqrt(lo * hi)
         } else {
             0.5 * (lo + hi)
         };
         x = if next > lo && next < hi {
             next
         } else if lo > 0.0 && hi / lo > 100.0 {
-            (lo * hi).sqrt()
+            m_sqrt(lo * hi)
         } else if lo > 0.0 {
             0.5 * (lo + hi)
         } else {
@@ -458,7 +463,9 @@ impl Xoshiro256ss {
             z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
             z ^ (z >> 31)
         };
-        Self { s: [sm(), sm(), sm(), sm()] }
+        Self {
+            s: [sm(), sm(), sm(), sm()],
+        }
     }
 
     #[inline]
@@ -484,16 +491,16 @@ impl Xoshiro256ss {
     pub fn standard_normal(&mut self) -> f64 {
         let u1 = self.next_open01();
         let u2 = self.next_open01();
-        (-2.0 * u1.ln()).sqrt() * (TAU * u2).cos()
+        m_sqrt(-2.0 * m_ln(u1)) * m_cos(TAU * u2)
     }
 
     pub fn gamma(&mut self, alpha: f64) -> f64 {
         if alpha < 1.0 {
             let g = self.gamma(alpha + 1.0);
-            return g * self.next_open01().powf(1.0 / alpha);
+            return g * m_powf(self.next_open01(), 1.0 / alpha);
         }
         let d = alpha - 1.0 / 3.0;
-        let c = 1.0 / (9.0 * d).sqrt();
+        let c = 1.0 / m_sqrt(9.0 * d);
         loop {
             let x = self.standard_normal();
             let v = 1.0 + c * x;
@@ -505,7 +512,7 @@ impl Xoshiro256ss {
             if u < 1.0 - 0.0331 * x * x * x * x {
                 return d * v3;
             }
-            if u.ln() < 0.5 * x * x + d * (1.0 - v3 + v3.ln()) {
+            if m_ln(u) < 0.5 * x * x + d * (1.0 - v3 + m_ln(v3)) {
                 return d * v3;
             }
         }
@@ -516,13 +523,17 @@ impl Xoshiro256ss {
         let ga = self.gamma(a);
         let gb = self.gamma(b);
         let s = ga + gb;
-        if s > 0.0 { (ga / s).clamp(1.0e-15, 1.0 - 1.0e-15) } else { 0.5 }
+        if s > 0.0 {
+            (ga / s).clamp(1.0e-15, 1.0 - 1.0e-15)
+        } else {
+            0.5
+        }
     }
 
     #[inline]
     pub fn standard_logistic(&mut self) -> f64 {
         let u = self.next_open01();
-        (u / (1.0 - u)).ln()
+        m_ln(u / (1.0 - u))
     }
 }
 

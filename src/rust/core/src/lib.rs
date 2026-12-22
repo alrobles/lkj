@@ -1,28 +1,44 @@
-#![forbid(unsafe_code)]
+#![cfg_attr(feature = "std", forbid(unsafe_code))]
+#![cfg_attr(not(feature = "std"), no_std)]
 //! Pure-Rust Lewandowski-Kurowicka-Joe (2009) correlation matrix mathematics:
 //! C-vine and extended-onion bijections, exact inverses, densities, log-Jacobians,
 //! reverse-mode vector-Jacobian products, vectorized samplers, and pivoted
 //! `K`-truncated C-vine correlation factor solvers.
 
-use std::fmt;
+use core::fmt;
 
 pub mod cvine;
+#[cfg(feature = "std")]
 pub mod density;
+#[cfg(feature = "std")]
 pub mod factor;
+pub(crate) mod math_backend;
+#[cfg(feature = "std")]
 pub mod onion;
+#[cfg(feature = "std")]
 pub mod sample;
 pub mod special;
 
+#[cfg(feature = "std")]
 pub use cvine::{
     cvine_cholesky_into, cvine_cholesky_vjp, cvine_inverse_from_chol, cvine_inverse_from_corr,
-    cvine_log_jacobian, cvine_param_count,
 };
-pub use density::{chol_corr_lower, chol_to_corr, dlkj_from_chol, dlkj_from_corr, lkj_log_norm_const};
+pub use cvine::{
+    cvine_cholesky_scratch, cvine_cholesky_vjp_scratch, cvine_edge_index, cvine_log_jacobian,
+    cvine_param_count,
+};
+#[cfg(feature = "std")]
+pub use density::{
+    chol_corr_lower, chol_to_corr, dlkj_from_chol, dlkj_from_corr, lkj_log_norm_const,
+};
+#[cfg(feature = "std")]
 pub use factor::CVineFactor;
+#[cfg(feature = "std")]
 pub use onion::{
     onion_cholesky_into, onion_cholesky_vjp, onion_inverse_from_chol, onion_inverse_from_corr,
     onion_log_jacobian, onion_param_count,
 };
+#[cfg(feature = "std")]
 pub use sample::{LkjSample, generate_lkj_single, lkj_transform, rlkj_batch};
 
 /// Construction method for LKJ correlation matrices.
@@ -85,6 +101,7 @@ impl fmt::Display for LkjError {
     }
 }
 
+#[cfg(feature = "std")]
 impl std::error::Error for LkjError {}
 
 #[inline]

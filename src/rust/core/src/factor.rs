@@ -99,7 +99,15 @@ impl CVineFactor {
             }
         }
 
-        Ok(Self { m, k, perm, is_pivot, sigma: sigma.to_vec(), w_cols, d_rem })
+        Ok(Self {
+            m,
+            k,
+            perm,
+            is_pivot,
+            sigma: sigma.to_vec(),
+            w_cols,
+            d_rem,
+        })
     }
 
     /// Build `CVineFactor` from a dense `m x m` covariance matrix.
@@ -114,7 +122,10 @@ impl CVineFactor {
             return Err(LkjError::InvalidDimension);
         }
         if cov.len() != m * m {
-            return Err(LkjError::InvalidLength { expected: m * m, got: cov.len() });
+            return Err(LkjError::InvalidLength {
+                expected: m * m,
+                got: cov.len(),
+            });
         }
         let mut sigma = vec![0.0_f64; m];
         for i in 0..m {
@@ -144,7 +155,10 @@ impl CVineFactor {
             return Err(LkjError::InvalidDimension);
         }
         if corr.len() != m * m {
-            return Err(LkjError::InvalidLength { expected: m * m, got: corr.len() });
+            return Err(LkjError::InvalidLength {
+                expected: m * m,
+                got: corr.len(),
+            });
         }
         for i in 0..m {
             let d = corr[mat_idx(i, i, m, order)];
@@ -164,7 +178,10 @@ impl CVineFactor {
     /// Exact `O(m * k)` triangular solve `(W * W^T) x = rhs` without Cholesky.
     pub fn solve_corr(&self, rhs: &[f64]) -> Result<Vec<f64>, LkjError> {
         if rhs.len() != self.m {
-            return Err(LkjError::InvalidLength { expected: self.m, got: rhs.len() });
+            return Err(LkjError::InvalidLength {
+                expected: self.m,
+                got: rhs.len(),
+            });
         }
         let mut y = vec![0.0_f64; self.m];
         for (l, &p) in self.perm.iter().enumerate() {
@@ -173,7 +190,11 @@ impl CVineFactor {
                 sum += self.w_cols[j * self.m + p] * y[pj];
             }
             let w_pp = self.w_cols[l * self.m + p];
-            y[p] = if w_pp > 1.0e-15 { (rhs[p] - sum) / w_pp } else { 0.0 };
+            y[p] = if w_pp > 1.0e-15 {
+                (rhs[p] - sum) / w_pp
+            } else {
+                0.0
+            };
         }
         for a in 0..self.m {
             if !self.is_pivot[a] {
@@ -203,7 +224,11 @@ impl CVineFactor {
                 sum += self.w_cols[l * self.m + pj] * x[pj];
             }
             let w_pp = self.w_cols[l * self.m + p];
-            x[p] = if w_pp > 1.0e-15 { (y[p] - sum) / w_pp } else { 0.0 };
+            x[p] = if w_pp > 1.0e-15 {
+                (y[p] - sum) / w_pp
+            } else {
+                0.0
+            };
         }
         Ok(x)
     }
@@ -211,7 +236,10 @@ impl CVineFactor {
     /// Exact `O(m * k)` matrix-vector product `out = (W * W^T) x`.
     pub fn matvec_corr(&self, x: &[f64], out: &mut [f64]) -> Result<(), LkjError> {
         if x.len() != self.m || out.len() != self.m {
-            return Err(LkjError::InvalidLength { expected: self.m, got: x.len().min(out.len()) });
+            return Err(LkjError::InvalidLength {
+                expected: self.m,
+                got: x.len().min(out.len()),
+            });
         }
         let mut s = vec![0.0_f64; self.k];
         for l in 0..self.k {

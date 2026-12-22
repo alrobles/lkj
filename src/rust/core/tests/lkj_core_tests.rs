@@ -14,14 +14,34 @@ fn special_functions_round_trip_and_extremes() {
     assert!((lgamma(0.5) - 0.5 * PI.ln()).abs() < 1e-15);
     assert!((lgamma(6.0) - 120.0_f64.ln()).abs() < 1e-14);
 
-    for &u in &[1e-12, 1e-6, 0.01, 0.25, 0.5, 0.75, 0.99, 1.0 - 1e-6, 1.0 - 1e-12] {
+    for &u in &[
+        1e-12,
+        1e-6,
+        0.01,
+        0.25,
+        0.5,
+        0.75,
+        0.99,
+        1.0 - 1e-6,
+        1.0 - 1e-12,
+    ] {
         let z = qnorm(u);
         let u_back = pnorm(z);
         assert!((u_back - u).abs() < 1e-13, "u={u}, z={z}, back={u_back}");
     }
 
     let shapes = [0.25, 0.5, 1.0, 2.5, 15.0, 80.0];
-    let probs = [1e-10, 1e-4, 0.05, 0.3, 0.5, 0.7, 0.95, 1.0 - 1e-4, 1.0 - 1e-10];
+    let probs = [
+        1e-10,
+        1e-4,
+        0.05,
+        0.3,
+        0.5,
+        0.7,
+        0.95,
+        1.0 - 1e-4,
+        1.0 - 1e-10,
+    ];
     for &a in &shapes {
         for &b in &shapes {
             for &u in &probs {
@@ -93,12 +113,21 @@ fn cvine_yule_kendall_ref(v: &[f64], d: usize, eta: f64) -> Vec<f64> {
 fn cvine_matches_yule_kendall_and_round_trips() {
     for d in 2..=8 {
         let m = cvine_param_count(d);
-        let v: Vec<f64> = (0..m).map(|i| 0.35 * ((i as f64) - 0.5 * (m as f64))).collect();
+        let v: Vec<f64> = (0..m)
+            .map(|i| 0.35 * ((i as f64) - 0.5 * (m as f64)))
+            .collect();
         for &eta in &[0.7, 1.0, 2.5] {
             let l_ref = cvine_yule_kendall_ref(&v, d, eta);
             let mut l_fast = vec![0.0; d * d];
-            cvine_cholesky_into(&v, d, eta, LkjLink::BetaPit, MatrixOrder::RowMajor, &mut l_fast)
-                .unwrap();
+            cvine_cholesky_into(
+                &v,
+                d,
+                eta,
+                LkjLink::BetaPit,
+                MatrixOrder::RowMajor,
+                &mut l_fast,
+            )
+            .unwrap();
             for (a, b) in l_ref.iter().zip(l_fast.iter()) {
                 assert!((a - b).abs() < 1e-13, "d={d} eta={eta}: {a} vs {b}");
             }
@@ -191,7 +220,10 @@ fn dlkj_and_cvine_log_jacobian_integrate_to_one() {
                     cvine_log_jacobian(&v, 2, eta, link, JacobianTarget::CorrelationR).unwrap();
                 integral += (lp + lj).exp() * h;
             }
-            assert!((integral - 1.0).abs() < 1e-5, "link={link:?} eta={eta} int={integral}");
+            assert!(
+                (integral - 1.0).abs() < 1e-5,
+                "link={link:?} eta={eta} int={integral}"
+            );
         }
     }
 
@@ -229,13 +261,27 @@ fn cvine_and_onion_vjp_match_finite_differences_above_32() {
         let m_c = cvine_param_count(d);
         let v_c: Vec<f64> = (0..m_c).map(|i| 0.05 * (((i % 7) as f64) - 3.0)).collect();
         let l_bar: Vec<f64> = (0..(d * d))
-            .map(|i| if i / d >= i % d { 0.1 * (((i % 11) as f64) - 5.0) } else { 0.0 })
+            .map(|i| {
+                if i / d >= i % d {
+                    0.1 * (((i % 11) as f64) - 5.0)
+                } else {
+                    0.0
+                }
+            })
             .collect();
 
         for link in [LkjLink::BetaPit, LkjLink::TanhCpc] {
             let mut v_bar = vec![0.0; m_c];
-            cvine_cholesky_vjp(&v_c, d, 1.5, link, MatrixOrder::RowMajor, &l_bar, &mut v_bar)
-                .unwrap();
+            cvine_cholesky_vjp(
+                &v_c,
+                d,
+                1.5,
+                link,
+                MatrixOrder::RowMajor,
+                &l_bar,
+                &mut v_bar,
+            )
+            .unwrap();
 
             // Check a deterministic sample of coordinates (all for d <= 5, stride for d = 40)
             let step = if d <= 5 { 1 } else { 31 };
@@ -248,9 +294,13 @@ fn cvine_and_onion_vjp_match_finite_differences_above_32() {
                 vm[idx] = v_c[idx] - eps;
                 cvine_cholesky_into(&vp, d, 1.5, link, MatrixOrder::RowMajor, &mut l_p).unwrap();
                 cvine_cholesky_into(&vm, d, 1.5, link, MatrixOrder::RowMajor, &mut l_m).unwrap();
-                let fd: f64 =
-                    l_p.iter().zip(l_m.iter()).zip(l_bar.iter()).map(|((&a, &b), &w)| (a - b) * w).sum::<f64>()
-                        / (2.0 * eps);
+                let fd: f64 = l_p
+                    .iter()
+                    .zip(l_m.iter())
+                    .zip(l_bar.iter())
+                    .map(|((&a, &b), &w)| (a - b) * w)
+                    .sum::<f64>()
+                    / (2.0 * eps);
                 vp[idx] = v_c[idx];
                 vm[idx] = v_c[idx];
                 assert!(
@@ -266,7 +316,13 @@ fn cvine_and_onion_vjp_match_finite_differences_above_32() {
         let m_o = onion_param_count(d);
         let v_o: Vec<f64> = (0..m_o).map(|i| 0.08 * (((i % 5) as f64) - 2.0)).collect();
         let l_bar: Vec<f64> = (0..(d * d))
-            .map(|i| if i / d >= i % d { 0.12 * (((i % 9) as f64) - 4.0) } else { 0.0 })
+            .map(|i| {
+                if i / d >= i % d {
+                    0.12 * (((i % 9) as f64) - 4.0)
+                } else {
+                    0.0
+                }
+            })
             .collect();
         let mut v_bar = vec![0.0; m_o];
         onion_cholesky_vjp(&v_o, d, 1.7, MatrixOrder::ColMajor, &l_bar, &mut v_bar).unwrap();
@@ -280,9 +336,13 @@ fn cvine_and_onion_vjp_match_finite_differences_above_32() {
             vm[idx] = v_o[idx] - eps;
             onion_cholesky_into(&vp, d, 1.7, MatrixOrder::ColMajor, &mut l_p).unwrap();
             onion_cholesky_into(&vm, d, 1.7, MatrixOrder::ColMajor, &mut l_m).unwrap();
-            let fd: f64 =
-                l_p.iter().zip(l_m.iter()).zip(l_bar.iter()).map(|((&a, &b), &w)| (a - b) * w).sum::<f64>()
-                    / (2.0 * eps);
+            let fd: f64 = l_p
+                .iter()
+                .zip(l_m.iter())
+                .zip(l_bar.iter())
+                .map(|((&a, &b), &w)| (a - b) * w)
+                .sum::<f64>()
+                / (2.0 * eps);
             vp[idx] = v_o[idx];
             vm[idx] = v_o[idx];
             assert!(
@@ -296,7 +356,16 @@ fn cvine_and_onion_vjp_match_finite_differences_above_32() {
 
 #[test]
 fn cvine_factor_solve_matvec_and_batch_sampling() {
-    let batch = rlkj_batch(4, 10, 2.0, LkjMethod::CVine, true, MatrixOrder::RowMajor, 42).unwrap();
+    let batch = rlkj_batch(
+        4,
+        10,
+        2.0,
+        LkjMethod::CVine,
+        true,
+        MatrixOrder::RowMajor,
+        42,
+    )
+    .unwrap();
     assert_eq!(batch.len(), 4 * 100);
     let r = &batch[0..100];
 

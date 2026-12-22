@@ -11,7 +11,10 @@ pub fn chol_corr_lower(r: &[f64], d: usize, order: MatrixOrder) -> Result<Vec<f6
     }
     let expected = d * d;
     if r.len() != expected {
-        return Err(LkjError::InvalidLength { expected, got: r.len() });
+        return Err(LkjError::InvalidLength {
+            expected,
+            got: r.len(),
+        });
     }
     for i in 0..d {
         let diag = r[mat_idx(i, i, d, order)];
@@ -47,13 +50,21 @@ pub fn chol_corr_lower(r: &[f64], d: usize, order: MatrixOrder) -> Result<Vec<f6
 }
 
 /// Compute `R = L * L^T` from a lower-triangular factor `L` in `order` layout.
-pub fn chol_to_corr(l: &[f64], d: usize, order: MatrixOrder, out: &mut [f64]) -> Result<(), LkjError> {
+pub fn chol_to_corr(
+    l: &[f64],
+    d: usize,
+    order: MatrixOrder,
+    out: &mut [f64],
+) -> Result<(), LkjError> {
     if d == 0 {
         return Err(LkjError::InvalidDimension);
     }
     let expected = d * d;
     if l.len() != expected || out.len() != expected {
-        return Err(LkjError::InvalidLength { expected, got: l.len().min(out.len()) });
+        return Err(LkjError::InvalidLength {
+            expected,
+            got: l.len().min(out.len()),
+        });
     }
     for i in 0..d {
         out[mat_idx(i, i, d, order)] = 1.0;
@@ -114,7 +125,10 @@ pub fn dlkj_from_chol(
     validate_d_eta(d, eta)?;
     let expected = d * d;
     if l.len() != expected {
-        return Err(LkjError::InvalidLength { expected, got: l.len() });
+        return Err(LkjError::InvalidLength {
+            expected,
+            got: l.len(),
+        });
     }
     let mut log_det = 0.0_f64;
     for i in 0..d {
@@ -128,7 +142,9 @@ pub fn dlkj_from_chol(
             row_norm2 += v * v;
         }
         if (row_norm2 - 1.0).abs() > 1.0e-7 {
-            return Err(LkjError::NotCorrelationMatrix("Cholesky rows must have unit norm"));
+            return Err(LkjError::NotCorrelationMatrix(
+                "Cholesky rows must have unit norm",
+            ));
         }
         log_det += 2.0 * diag.ln();
     }

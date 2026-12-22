@@ -32,10 +32,16 @@ pub fn onion_cholesky_into(
     validate_d_eta(d, eta)?;
     let m_needed = onion_param_count(d);
     if v.len() != m_needed {
-        return Err(LkjError::InvalidLength { expected: m_needed, got: v.len() });
+        return Err(LkjError::InvalidLength {
+            expected: m_needed,
+            got: v.len(),
+        });
     }
     if l_out.len() != d * d {
-        return Err(LkjError::InvalidLength { expected: d * d, got: l_out.len() });
+        return Err(LkjError::InvalidLength {
+            expected: d * d,
+            got: l_out.len(),
+        });
     }
     l_out.fill(0.0);
     l_out[mat_idx(0, 0, d, order)] = 1.0;
@@ -92,7 +98,10 @@ pub fn onion_inverse_from_chol(
 ) -> Result<Vec<f64>, LkjError> {
     validate_d_eta(d, eta)?;
     if l.len() != d * d {
-        return Err(LkjError::InvalidLength { expected: d * d, got: l.len() });
+        return Err(LkjError::InvalidLength {
+            expected: d * d,
+            got: l.len(),
+        });
     }
     if d == 1 {
         return Ok(Vec::new());
@@ -108,7 +117,9 @@ pub fn onion_inverse_from_chol(
             norm2 += val * val;
         }
         if (norm2 - 1.0).abs() > 1.0e-7 {
-            return Err(LkjError::NotCorrelationMatrix("Cholesky rows must have unit norm"));
+            return Err(LkjError::NotCorrelationMatrix(
+                "Cholesky rows must have unit norm",
+            ));
         }
     }
 
@@ -129,7 +140,11 @@ pub fn onion_inverse_from_chol(
         }
         let y = sum_sq.clamp(EPS_OPEN, 1.0 - EPS_OPEN);
         v.push(logit_clamped(pbeta(y, 0.5 * (k as f64), beta)));
-        let inv_sqrt_y = if sum_sq > 1.0e-24 { 1.0 / sum_sq.sqrt() } else { 0.0 };
+        let inv_sqrt_y = if sum_sq > 1.0e-24 {
+            1.0 / sum_sq.sqrt()
+        } else {
+            0.0
+        };
         for j in 0..k {
             let uj = if inv_sqrt_y > 0.0 {
                 l[mat_idx(k, j, d, order)] * inv_sqrt_y
@@ -161,7 +176,10 @@ pub fn onion_log_jacobian(v: &[f64], d: usize, eta: f64) -> Result<f64, LkjError
     validate_d_eta(d, eta)?;
     let m_needed = onion_param_count(d);
     if v.len() != m_needed {
-        return Err(LkjError::InvalidLength { expected: m_needed, got: v.len() });
+        return Err(LkjError::InvalidLength {
+            expected: m_needed,
+            got: v.len(),
+        });
     }
     if d == 1 {
         return Ok(0.0);
@@ -188,10 +206,16 @@ pub fn onion_cholesky_vjp(
     validate_d_eta(d, eta)?;
     let m_needed = onion_param_count(d);
     if v.len() != m_needed || v_bar.len() != m_needed {
-        return Err(LkjError::InvalidLength { expected: m_needed, got: v.len().min(v_bar.len()) });
+        return Err(LkjError::InvalidLength {
+            expected: m_needed,
+            got: v.len().min(v_bar.len()),
+        });
     }
     if l_bar.len() != d * d {
-        return Err(LkjError::InvalidLength { expected: d * d, got: l_bar.len() });
+        return Err(LkjError::InvalidLength {
+            expected: d * d,
+            got: l_bar.len(),
+        });
     }
     v_bar.fill(0.0);
     if d == 1 {
@@ -245,7 +269,11 @@ pub fn onion_cholesky_vjp(
         let mut dot_u_ubar = 0.0_f64;
         let mut y_bar = -l_bar[mat_idx(k, k, d, order)] / (2.0 * sqrt_1my);
         for j in 0..k {
-            let uj = if norm < 1.0e-12 { if j == 0 { 1.0 } else { 0.0 } } else { z_buf[j] / norm };
+            let uj = if norm < 1.0e-12 {
+                if j == 0 { 1.0 } else { 0.0 }
+            } else {
+                z_buf[j] / norm
+            };
             let lkj_bar = l_bar[mat_idx(k, j, d, order)];
             y_bar += lkj_bar * uj / (2.0 * sqrt_y);
             dot_u_ubar += uj * (sqrt_y * lkj_bar);

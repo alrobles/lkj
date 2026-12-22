@@ -128,7 +128,11 @@ pub fn rlkj_batch(
         s_rem: vec![1.0_f64; d],
         z_buf: vec![0.0_f64; d],
     };
-    let mut l_tmp = if want_corr { vec![0.0_f64; block] } else { Vec::new() };
+    let mut l_tmp = if want_corr {
+        vec![0.0_f64; block]
+    } else {
+        Vec::new()
+    };
 
     for i in 0..n {
         let slice = &mut out[i * block..(i + 1) * block];
@@ -161,5 +165,10 @@ pub fn generate_lkj_single(
     let mut cor = vec![0.0_f64; block];
     let log_det = sample_one_chol(&mut rng, d, eta, method, order, &mut cholesky, &mut scratch);
     chol_to_corr(&cholesky, d, order, &mut cor)?;
-    Ok(LkjSample { dim: d, cor, cholesky, log_det })
+    Ok(LkjSample {
+        dim: d,
+        cor,
+        cholesky,
+        log_det,
+    })
 }
