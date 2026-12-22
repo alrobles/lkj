@@ -32,17 +32,29 @@ fn err_code(e: LkjError) -> i32 {
 
 #[inline]
 fn parse_method(method: i32) -> LkjMethod {
-    if method == 1 { LkjMethod::Onion } else { LkjMethod::CVine }
+    if method == 1 {
+        LkjMethod::Onion
+    } else {
+        LkjMethod::CVine
+    }
 }
 
 #[inline]
 fn parse_link(link: i32) -> LkjLink {
-    if link == 1 { LkjLink::TanhCpc } else { LkjLink::BetaPit }
+    if link == 1 {
+        LkjLink::TanhCpc
+    } else {
+        LkjLink::BetaPit
+    }
 }
 
 #[inline]
 fn parse_order(col_major: i32) -> MatrixOrder {
-    if col_major != 0 { MatrixOrder::ColMajor } else { MatrixOrder::RowMajor }
+    if col_major != 0 {
+        MatrixOrder::ColMajor
+    } else {
+        MatrixOrder::RowMajor
+    }
 }
 
 #[inline]
@@ -89,7 +101,15 @@ pub unsafe extern "C" fn lkj_transform_f64(
         Ok(s) => s,
         Err(c) => return c,
     };
-    match lkj_transform(vs, d, eta, m, parse_link(link), want_corr != 0, parse_order(col_major)) {
+    match lkj_transform(
+        vs,
+        d,
+        eta,
+        m,
+        parse_link(link),
+        want_corr != 0,
+        parse_order(col_major),
+    ) {
         Ok(res) => {
             os.copy_from_slice(&res);
             LKJ_OK
@@ -295,7 +315,15 @@ pub unsafe extern "C" fn lkj_cvine_vjp_f64(
         Ok(s) => s,
         Err(c) => return c,
     };
-    match cvine_cholesky_vjp(vs, d, eta, parse_link(link), parse_order(col_major), lbs, vbs) {
+    match cvine_cholesky_vjp(
+        vs,
+        d,
+        eta,
+        parse_link(link),
+        parse_order(col_major),
+        lbs,
+        vbs,
+    ) {
         Ok(()) => LKJ_OK,
         Err(e) => err_code(e),
     }
@@ -344,7 +372,15 @@ pub unsafe extern "C" fn lkj_rlkj_batch_f64(
         Ok(s) => s,
         Err(c) => return c,
     };
-    match rlkj_batch(n, d, eta, parse_method(method), want_corr != 0, parse_order(col_major), seed) {
+    match rlkj_batch(
+        n,
+        d,
+        eta,
+        parse_method(method),
+        want_corr != 0,
+        parse_order(col_major),
+        seed,
+    ) {
         Ok(buf) => {
             os.copy_from_slice(&buf);
             LKJ_OK
@@ -375,7 +411,8 @@ pub unsafe extern "C" fn lkj_cvine_factor_solve_corr_f64(
         Ok(s) => s,
         Err(c) => return c,
     };
-    let fac = match CVineFactor::from_corr_matrix(cs, m, max_rank, lkj_eta, parse_order(col_major)) {
+    let fac = match CVineFactor::from_corr_matrix(cs, m, max_rank, lkj_eta, parse_order(col_major))
+    {
         Ok(f) => f,
         Err(e) => return err_code(e),
     };

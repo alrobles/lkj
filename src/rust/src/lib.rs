@@ -4,9 +4,7 @@ use lkj_core::{
     dlkj_from_chol, dlkj_from_corr, lkj_transform, onion_cholesky_vjp, onion_inverse_from_chol,
     onion_inverse_from_corr, onion_param_count, rlkj_batch,
 };
-use savvy::{
-    OwnedLogicalSexp, OwnedRealSexp, RealSexp, Sexp, savvy,
-};
+use savvy::{OwnedLogicalSexp, OwnedRealSexp, RealSexp, Sexp, savvy};
 
 fn to_savvy_err(e: LkjError) -> savvy::Error {
     savvy::Error::new(e.to_string())
@@ -29,10 +27,26 @@ pub fn lkj_transform_ffi(
     want_corr: bool,
 ) -> savvy::Result<Sexp> {
     let dim = parse_dim(d)?;
-    let method = if onion { LkjMethod::Onion } else { LkjMethod::CVine };
-    let link = if tanh_link { LkjLink::TanhCpc } else { LkjLink::BetaPit };
-    let res = lkj_transform(v.as_slice(), dim, eta, method, link, want_corr, MatrixOrder::ColMajor)
-        .map_err(to_savvy_err)?;
+    let method = if onion {
+        LkjMethod::Onion
+    } else {
+        LkjMethod::CVine
+    };
+    let link = if tanh_link {
+        LkjLink::TanhCpc
+    } else {
+        LkjLink::BetaPit
+    };
+    let res = lkj_transform(
+        v.as_slice(),
+        dim,
+        eta,
+        method,
+        link,
+        want_corr,
+        MatrixOrder::ColMajor,
+    )
+    .map_err(to_savvy_err)?;
     let mut out = OwnedRealSexp::new(res.len())?;
     out.as_mut_slice().copy_from_slice(&res);
     let _ = out.set_dim(&[d, d]);
@@ -48,7 +62,11 @@ pub fn lkj_cvine_inverse_ffi(
     is_chol: bool,
 ) -> savvy::Result<Sexp> {
     let dim = parse_dim(d)?;
-    let link = if tanh_link { LkjLink::TanhCpc } else { LkjLink::BetaPit };
+    let link = if tanh_link {
+        LkjLink::TanhCpc
+    } else {
+        LkjLink::BetaPit
+    };
     let res = if is_chol {
         cvine_inverse_from_chol(mat.as_slice(), dim, eta, link, MatrixOrder::ColMajor)
     } else {
@@ -102,8 +120,16 @@ pub fn lkj_cvine_log_jacobian_ffi(
     target_chol: bool,
 ) -> savvy::Result<Sexp> {
     let dim = parse_dim(d)?;
-    let link = if tanh_link { LkjLink::TanhCpc } else { LkjLink::BetaPit };
-    let target = if target_chol { JacobianTarget::CholeskyL } else { JacobianTarget::CorrelationR };
+    let link = if tanh_link {
+        LkjLink::TanhCpc
+    } else {
+        LkjLink::BetaPit
+    };
+    let target = if target_chol {
+        JacobianTarget::CholeskyL
+    } else {
+        JacobianTarget::CorrelationR
+    };
     let val = cvine_log_jacobian(v.as_slice(), dim, eta, link, target).map_err(to_savvy_err)?;
     Ok(OwnedRealSexp::try_from_scalar(val)?.into())
 }
@@ -117,24 +143,38 @@ pub fn lkj_cvine_vjp_ffi(
     l_bar: RealSexp,
 ) -> savvy::Result<Sexp> {
     let dim = parse_dim(d)?;
-    let link = if tanh_link { LkjLink::TanhCpc } else { LkjLink::BetaPit };
+    let link = if tanh_link {
+        LkjLink::TanhCpc
+    } else {
+        LkjLink::BetaPit
+    };
     let mut v_bar = vec![0.0_f64; cvine_param_count(dim)];
-    cvine_cholesky_vjp(v.as_slice(), dim, eta, link, MatrixOrder::ColMajor, l_bar.as_slice(), &mut v_bar)
-        .map_err(to_savvy_err)?;
+    cvine_cholesky_vjp(
+        v.as_slice(),
+        dim,
+        eta,
+        link,
+        MatrixOrder::ColMajor,
+        l_bar.as_slice(),
+        &mut v_bar,
+    )
+    .map_err(to_savvy_err)?;
     Ok(OwnedRealSexp::try_from_slice(&v_bar)?.into())
 }
 
 #[savvy]
-pub fn lkj_onion_vjp_ffi(
-    v: RealSexp,
-    d: i32,
-    eta: f64,
-    l_bar: RealSexp,
-) -> savvy::Result<Sexp> {
+pub fn lkj_onion_vjp_ffi(v: RealSexp, d: i32, eta: f64, l_bar: RealSexp) -> savvy::Result<Sexp> {
     let dim = parse_dim(d)?;
     let mut v_bar = vec![0.0_f64; onion_param_count(dim)];
-    onion_cholesky_vjp(v.as_slice(), dim, eta, MatrixOrder::ColMajor, l_bar.as_slice(), &mut v_bar)
-        .map_err(to_savvy_err)?;
+    onion_cholesky_vjp(
+        v.as_slice(),
+        dim,
+        eta,
+        MatrixOrder::ColMajor,
+        l_bar.as_slice(),
+        &mut v_bar,
+    )
+    .map_err(to_savvy_err)?;
     Ok(OwnedRealSexp::try_from_slice(&v_bar)?.into())
 }
 
@@ -152,10 +192,22 @@ pub fn lkj_rlkj_batch_ffi(
         return Err(savvy::Error::new("n must be >= 1"));
     }
     let dim = parse_dim(d)?;
-    let method = if onion { LkjMethod::Onion } else { LkjMethod::CVine };
+    let method = if onion {
+        LkjMethod::Onion
+    } else {
+        LkjMethod::CVine
+    };
     let seed = (((seed_hi as u32) as u64) << 32) | ((seed_lo as u32) as u64);
-    let buf = rlkj_batch(n as usize, dim, eta, method, want_corr, MatrixOrder::ColMajor, seed)
-        .map_err(to_savvy_err)?;
+    let buf = rlkj_batch(
+        n as usize,
+        dim,
+        eta,
+        method,
+        want_corr,
+        MatrixOrder::ColMajor,
+        seed,
+    )
+    .map_err(to_savvy_err)?;
     let mut out = OwnedRealSexp::new(buf.len())?;
     out.as_mut_slice().copy_from_slice(&buf);
     if n == 1 {
@@ -173,7 +225,13 @@ pub struct LkjCVineFactor {
 
 #[savvy]
 impl LkjCVineFactor {
-    pub fn build(mat: RealSexp, m: i32, max_rank: i32, lkj_eta: f64, is_cor: bool) -> savvy::Result<Self> {
+    pub fn build(
+        mat: RealSexp,
+        m: i32,
+        max_rank: i32,
+        lkj_eta: f64,
+        is_cor: bool,
+    ) -> savvy::Result<Self> {
         let dim = parse_dim(m)?;
         let rank = if max_rank < 1 { 1 } else { max_rank as usize };
         let inner = if is_cor {
@@ -198,13 +256,18 @@ impl LkjCVineFactor {
     }
 
     pub fn solve(&self, rhs: RealSexp) -> savvy::Result<Sexp> {
-        let sol = self.inner.solve_corr(rhs.as_slice()).map_err(to_savvy_err)?;
+        let sol = self
+            .inner
+            .solve_corr(rhs.as_slice())
+            .map_err(to_savvy_err)?;
         Ok(OwnedRealSexp::try_from_slice(&sol)?.into())
     }
 
     pub fn matvec(&self, x: RealSexp) -> savvy::Result<Sexp> {
         let mut out = vec![0.0_f64; self.inner.m];
-        self.inner.matvec_corr(x.as_slice(), &mut out).map_err(to_savvy_err)?;
+        self.inner
+            .matvec_corr(x.as_slice(), &mut out)
+            .map_err(to_savvy_err)?;
         Ok(OwnedRealSexp::try_from_slice(&out)?.into())
     }
 
