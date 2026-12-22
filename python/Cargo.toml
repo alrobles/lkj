@@ -1,0 +1,15 @@
+[package]
+name = "lkj-py"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[lib]
+name = "_lkj_rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+lkj-core = { path = "../src/rust/core" }
+pyo3 = { version = "0.24", features = ["extension-module"] }
+numpy = "0.24"

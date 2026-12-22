@@ -1,24 +1,29 @@
 Package: lkj
 Type: Package
-Title: What the Package Does (Title Case)
-Version: 0.1.0
+Title: Lewandowski-Kurowicka-Joe Correlation Matrices, Vine Bijections, and Solvers
+Version: 0.2.0
 Authors@R: c(
-    person(
-      "Jane", "Doe",
-      email = "jane@example.com",
-      role = c("aut", "cre")
-    )
-  )
-Description: More about what it does (maybe more than one line).
-    Continuation lines should be indented.
+    person(given = "Angel Luis", family = "Robles Fernandez",
+           role = c("aut", "cre", "cph"),
+           email = "a.l.robles.fernandez@gmail.com",
+           comment = c(ORCID = "0000-0002-4674-4270")))
+Description: Pure 'Rust' implementation with 'savvy' R bindings and standalone
+    header-only 'C++17' support for Lewandowski, Kurowicka, and Joe (2009)
+    <doi:10.1016/j.jmva.2009.04.008> correlation matrix bijections, exact
+    inverses, densities, log-Jacobian determinants, reverse-mode
+    vector-Jacobian products, batched random generation, and pivoted truncated
+    C-vine correlation factor solvers across arbitrary dimensions.
+URL: https://github.com/alrobles/lkj
+BugReports: https://github.com/alrobles/lkj/issues
 License: GPL (>= 3)
-Encoding: UTF-8
-LazyData: true
-RoxygenNote: 7.3.3
-Imports:
-    Rcpp (>= 0.11.0),
-    stats
-LinkingTo: Rcpp
+Depends: R (>= 4.1.0)
 Suggests:
+    stats,
     testthat (>= 3.0.0)
+SystemRequirements: Cargo (Rust's package manager), rustc (>= 1.88.0)
+Encoding: UTF-8
+Language: en-US
+LazyData: true
+Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
+RoxygenNote: 7.3.1

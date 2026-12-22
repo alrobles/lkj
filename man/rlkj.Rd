@@ -2,46 +2,38 @@
 % Please edit documentation in R/rlkj.R
 \name{rlkj}
 \alias{rlkj}
-\title{Generate random correlation matrices from the LKJ distribution}
+\title{Generate random correlation matrices or Cholesky factors from the LKJ distribution}
 \usage{
-rlkj(n, d, eta = 1, method = c("cvine", "onion"), output = c("R", "L"))
+rlkj(
+  n,
+  d,
+  eta = 1,
+  method = c("cvine", "onion"),
+  output = c("R", "L"),
+  seed = NULL
+)
 }
 \arguments{
-\item{n}{Positive integer. Number of matrices to generate.}
+\item{n}{Positive integer number of matrices to generate.}
 
-\item{d}{Positive integer. Dimension of the matrices.}
+\item{d}{Positive integer dimension of each matrix.}
 
-\item{eta}{Positive numeric. LKJ shape parameter. \code{eta = 1} (default)
-gives the uniform distribution over correlation matrices; larger values
-concentrate mass near the identity.}
+\item{eta}{Positive numeric LKJ shape parameter (default \code{1}).}
 
-\item{method}{Character string: \code{"cvine"} (default) or \code{"onion"}.}
+\item{method}{Construction method: \code{"cvine"} (default) or \code{"onion"}.}
 
-\item{output}{Character string: \code{"R"} (default) to return correlation
-matrices, or \code{"L"} to return the lower-triangular Cholesky factors.}
+\item{output}{Output type: \code{"R"} (default) for correlation matrices or \code{"L"} for Cholesky factors.}
+
+\item{seed}{Optional integer seed; if \code{NULL}, draws from R's RNG so \code{set.seed()} controls reproducibility.}
 }
 \value{
-If \code{n = 1}, a \code{d x d} matrix.
-  If \code{n > 1}, an array of dimension \code{c(d, d, n)}.
+If \code{n = 1}, a \code{d x d} matrix; if \code{n > 1}, a \code{c(d, d, n)} array.
 }
 \description{
-Draws \code{n} random correlation matrices of dimension \code{d} from the
-LKJ distribution, whose density is proportional to \eqn{\det(R)^{\eta - 1}}.
-Dispatches to either the C-vine or extended onion construction method.
+Generate random correlation matrices or Cholesky factors from the LKJ distribution
 }
 \examples{
-# Single 3x3 correlation matrix via C-vine
-R <- rlkj(1, d = 3, eta = 2)
-
-# Ten 4x4 matrices via onion method
-arr <- rlkj(10, d = 4, eta = 1, method = "onion")
-
-# Return Cholesky factors instead of correlation matrices
-L_arr <- rlkj(5, d = 3, eta = 1, method = "cvine", output = "L")
-
-}
-\references{
-Lewandowski, D., Kurowicka, D., & Joe, H. (2009). Generating random
-correlation matrices based on vines and extended onion method.
-\emph{Journal of Multivariate Analysis}, 100(9), 1989–2001.
+set.seed(1L)
+R <- rlkj(1L, d = 3L, eta = 2)
+arr <- rlkj(4L, d = 3L, eta = 1, method = "onion")
 }

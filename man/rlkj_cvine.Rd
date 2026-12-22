@@ -7,24 +7,18 @@
 rlkj_cvine(n, d, eta = 1)
 }
 \arguments{
-\item{n}{Number of matrices to generate.}
+\item{n}{Positive integer number of matrices to generate.}
 
-\item{d}{Dimension of the matrices.}
+\item{d}{Positive integer dimension of each matrix.}
 
-\item{eta}{Positive shape parameter (default 1 gives uniform distribution).}
+\item{eta}{Positive numeric shape parameter (default \code{1}).}
 }
 \value{
-If \code{n = 1}, a \code{d x d} correlation matrix.
-  If \code{n > 1}, an array of dimension \code{c(d, d, n)}.
+If \code{n = 1}, a \code{d x d} matrix; if \code{n > 1}, a \code{c(d, d, n)} array.
 }
 \description{
-Draws \code{n} random correlation matrices of dimension \code{d} whose density
-is proportional to \eqn{\det(R)^{\eta-1}}. The method uses the C-vine
-construction with independent logistic draws for the underlying partial
-correlations.
+Generate random correlation matrices from the LKJ distribution via C-vine
 }
 \examples{
-R <- rlkj_cvine(1, d = 4, eta = 2)
-R_arr <- rlkj_cvine(10, d = 3, eta = 1)
-
+R <- rlkj_cvine(1L, d = 4L, eta = 2)
 }

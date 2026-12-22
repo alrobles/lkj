@@ -1,0 +1,16 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "lkj"
+version = "0.2.0"
+description = "Pure-Rust Lewandowski-Kurowicka-Joe (LKJ) correlation bijections, densities, VJP autodiff, and truncated C-vine solvers"
+requires-python = ">=3.10"
+license = { text = "GPL-3.0-or-later" }
+dependencies = ["numpy>=1.24"]
+
+[tool.maturin]
+python-source = "python"
+module-name = "lkj._lkj_rs"
+bindings = "pyo3"

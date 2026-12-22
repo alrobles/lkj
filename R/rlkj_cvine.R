@@ -1,41 +1,37 @@
 #' Generate random correlation matrices from the LKJ distribution via C-vine
 #'
-#' Draws \code{n} random correlation matrices of dimension \code{d} whose density
-#' is proportional to \eqn{\det(R)^{\eta-1}}. The method uses the C-vine
-#' construction with independent logistic draws for the underlying partial
-#' correlations.
-#'
-#' @param n Number of matrices to generate.
-#' @param d Dimension of the matrices.
-#' @param eta Positive shape parameter (default 1 gives uniform distribution).
-#'
-#' @return If \code{n = 1}, a \code{d x d} correlation matrix.
-#'   If \code{n > 1}, an array of dimension \code{c(d, d, n)}.
-#'
+#' @param n Positive integer number of matrices to generate.
+#' @param d Positive integer dimension of each matrix.
+#' @param eta Positive numeric shape parameter (default \code{1}).
+#' @return If \code{n = 1}, a \code{d x d} matrix; if \code{n > 1}, a \code{c(d, d, n)} array.
 #' @examples
-#' R <- rlkj_cvine(1, d = 4, eta = 2)
-#' R_arr <- rlkj_cvine(10, d = 3, eta = 1)
-#'
+#' R <- rlkj_cvine(1L, d = 4L, eta = 2)
 #' @export
 rlkj_cvine <- function(n, d, eta = 1) {
-  stopifnot(
-    n == as.integer(n), n >= 1,
-    d == as.integer(d), d >= 1,
-    is.numeric(eta), length(eta) == 1L, eta > 0
-  )
+  rlkj(n = n, d = d, eta = eta, method = "cvine", output = "R")
+}
 
-  m <- d * (d - 1L) / 2L
-  if (n == 1) {
-    v <- stats::rlogis(m)
-    return(cvine_cholesky(v, d, eta) %*% t(cvine_cholesky(v, d, eta)))
-  }
+#' Generate a single correlation matrix via the extended onion method
+#'
+#' @param d Positive integer dimension.
+#' @param eta Positive numeric shape parameter.
+#' @return A \code{d x d} correlation matrix.
+#' @examples
+#' R <- onion_corr(d = 4L, eta = 2)
+#' @export
+onion_corr <- function(d, eta = 1) {
+  rlkj(n = 1L, d = d, eta = eta, method = "onion", output = "R")
+}
 
-  # For n > 1, return a 3D array
-  out <- array(0, dim = c(d, d, n))
-  for (i in seq_len(n)) {
-    v <- stats::rlogis(m)
-    L <- cvine_cholesky(v, d, eta)
-    out[, , i] <- L %*% t(L)
-  }
-  out
+#' Generate multiple correlation matrices via the extended onion method
+#'
+#' @param n Positive integer number of matrices to generate.
+#' @param d Positive integer dimension.
+#' @param eta Positive numeric shape parameter.
+#' @return If \code{n = 1}, a \code{d x d} matrix; if \code{n > 1}, a \code{c(d, d, n)} array.
+#' @examples
+#' arr <- ronion(5L, d = 3L, eta = 1)
+#' @export
+ronion <- function(n, d, eta = 1) {
+  rlkj(n = n, d = d, eta = eta, method = "onion", output = "R")
 }

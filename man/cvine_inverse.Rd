@@ -2,43 +2,27 @@
 % Please edit documentation in R/cvine_inverse.R
 \name{cvine_inverse}
 \alias{cvine_inverse}
-\title{Inverse of the C-vine LKJ mapping: correlation matrix to unconstrained reals}
+\title{Inverse of the C-vine LKJ mapping}
 \usage{
-cvine_inverse(R, eta = 1)
+cvine_inverse(R, eta = 1, link = c("beta", "tanh"), input = c("R", "L"))
 }
 \arguments{
-\item{R}{A \code{d x d} numeric matrix that is a valid correlation matrix:
-symmetric, positive-definite, and with unit diagonal.}
+\item{R}{A \code{d x d} correlation matrix (or Cholesky factor \eqn{L} when \code{input = "L"}).}
 
-\item{eta}{Positive numeric. LKJ shape parameter. Must match the value of
-\code{eta} used in the forward mapping to obtain an exact round-trip.}
+\item{eta}{Positive numeric LKJ shape parameter.}
+
+\item{link}{Link function: \code{"beta"} (default) or \code{"tanh"}.}
+
+\item{input}{Input matrix type: \code{"R"} (default) or \code{"L"}.}
 }
 \value{
-A numeric vector of length \eqn{d(d-1)/2} of unconstrained reals.
-  For \code{d = 1} an empty vector \code{numeric(0)} is returned.
+Numeric vector of length \code{d * (d - 1) / 2}.
 }
 \description{
-Maps a correlation matrix \eqn{R} back to the vector of unconstrained real
-parameters \eqn{v} such that \code{cvine_cholesky(v, d, eta)} produces the
-Cholesky factor \eqn{L} satisfying \eqn{R = L L^\top}.
-}
-\details{
-The inverse recovers the table of partial correlations from the off-diagonal
-entries of \eqn{R} using the inverse C-vine recursion, then applies the
-inverse Beta CDF and logit to map each partial correlation to an
-unconstrained real.
+Inverse of the C-vine LKJ mapping
 }
 \examples{
-# Round-trip: v -> R -> v
-v <- c(-0.5, 0.3, 1.2, -0.8, 0.1, 0.6)
-L <- cvine_cholesky(v, d = 4L, eta = 1)
-R <- L \%*\% t(L)
-v_recovered <- cvine_inverse(R, eta = 1)
-stopifnot(max(abs(v - v_recovered)) < 1e-10)
-
-}
-\references{
-Lewandowski, D., Kurowicka, D., & Joe, H. (2009). Generating random
-correlation matrices based on vines and extended onion method.
-\emph{Journal of Multivariate Analysis}, 100(9), 1989–2001.
+v <- c(-0.5, 0.3, 1.2)
+R <- lkj(v, d = 3L, eta = 1)
+v_back <- cvine_inverse(R, eta = 1)
 }

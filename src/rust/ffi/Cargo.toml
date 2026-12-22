@@ -1,0 +1,14 @@
+[package]
+name = "lkj-ffi"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.88"
+description = "C99 ABI bindings for lkj-core"
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "lkj_ffi"
+crate-type = ["staticlib", "cdylib"]
+
+[dependencies]
+lkj-core = { path = "../core" }

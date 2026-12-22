@@ -1,0 +1,28 @@
+[workspace]
+members = [".", "core", "ffi"]
+resolver = "2"
+
+[package]
+name = "lkj-r"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[lib]
+name = "lkj"
+crate-type = ["staticlib"]
+
+[dependencies]
+savvy = "0.11.0"
+lkj-core = { path = "./core" }
+
+[profile.release]
+lto = "thin"
+opt-level = 3
+
+[profile.dev]
+strip = "debuginfo"
+
+[profile.test]
+strip = "debuginfo"
