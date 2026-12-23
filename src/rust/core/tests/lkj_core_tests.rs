@@ -1,3 +1,5 @@
+#![cfg(feature = "std")]
+
 use lkj_core::special::{lgamma, pbeta, pnorm, qbeta, qnorm};
 use lkj_core::{
     CVineFactor, JacobianTarget, LkjLink, LkjMethod, MatrixOrder, chol_corr_lower, chol_to_corr,

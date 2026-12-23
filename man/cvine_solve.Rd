@@ -17,3 +17,8 @@ Numeric solution vector \code{x} of length \code{m}.
 \description{
 Solve (W W^T) x = rhs in O(m K) using a C-vine factor
 }
+\examples{
+R <- rlkj(1L, d = 5L, eta = 2)
+fac <- cvine_factor(R, max_rank = 3L, eta = 2)
+x <- cvine_solve(fac, rep(1, 5L))
+}

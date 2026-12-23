@@ -31,6 +31,10 @@ cvine_factor <- function(mat, max_rank = ncol(mat), eta = 2, is_cor = TRUE) {
 #' @param factor An \code{"lkj_cvine_factor"} object created by \code{\link{cvine_factor}}.
 #' @param rhs Numeric right-hand side vector of length \code{m}.
 #' @return Numeric solution vector \code{x} of length \code{m}.
+#' @examples
+#' R <- rlkj(1L, d = 5L, eta = 2)
+#' fac <- cvine_factor(R, max_rank = 3L, eta = 2)
+#' x <- cvine_solve(fac, rep(1, 5L))
 #' @export
 cvine_solve <- function(factor, rhs) {
   if (!inherits(factor, "lkj_cvine_factor")) stop("factor must be an 'lkj_cvine_factor' object")

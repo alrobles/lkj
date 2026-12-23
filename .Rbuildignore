@@ -15,3 +15,5 @@
 ^LICENSE\.md$
 ^tools$
 ^cran-comments\.md$
+^\.github$
+^\.aspell$
